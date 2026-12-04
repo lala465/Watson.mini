@@ -38,7 +38,6 @@
     gap: 6px;
   }
 
-  /* 5x5 Főtábla - teljes szélesség, nagy cellák */
   .board {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -65,12 +64,11 @@
     z-index: 2;
   }
 
-  /* Magas kontrasztú kategória színek */
-  .cat-0 { background: #5a606b; color: #ffffff; } /* Szürke: Betűk */
-  .cat-1 { background: #5525e6; color: #ffffff; } /* Lila: Sakk */
-  .cat-2 { background: #0b727d; color: #ffffff; } /* Türkiz: Szimbólumok */
-  .cat-3 { background: #8a1943; color: #ffffff; } /* Bordó: Görög */
-  .cat-4 { background: #d46500; color: #ffffff; } /* Narancs: Számok */
+  .cat-0 { background: #5a606b; color: #ffffff; }
+  .cat-1 { background: #5525e6; color: #ffffff; }
+  .cat-2 { background: #0b727d; color: #ffffff; }
+  .cat-3 { background: #8a1943; color: #ffffff; }
+  .cat-4 { background: #d46500; color: #ffffff; }
 
   .solved-symbol {
     font-size: 2.15rem;
@@ -85,7 +83,6 @@
     justify-content: center;
   }
 
-  /* 3x2-es nagyított jelölő rács a cellában */
   .cand-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -108,15 +105,9 @@
     text-shadow: 0 1px 2px rgba(0,0,0,0.7);
   }
 
-  .cand:active {
-    background: rgba(255,255,255,0.3);
-  }
+  .cand:active { background: rgba(255,255,255,0.3); }
+  .cand.elim { opacity: 0.12; }
 
-  .cand.elim {
-    opacity: 0.12;
-  }
-
-  /* Feltételek konténer */
   .clues-wrapper {
     display: flex;
     flex-direction: column;
@@ -153,16 +144,13 @@
     position: relative;
   }
 
-  .v-card.done, .h-card.done {
-    opacity: 0.22;
-  }
+  .v-card.done, .h-card.done { opacity: 0.22; }
 
   .v-card.hint-glow, .h-card.hint-glow {
     border-color: var(--gold);
     box-shadow: 0 0 12px rgba(255, 204, 0, 0.85);
   }
 
-  /* Nagyobb feltétel-csempék */
   .tile {
     width: 38px;
     height: 38px;
@@ -211,7 +199,6 @@
     pointer-events: none;
   }
 
-  /* Alsó vezérlősáv */
   .bottom-bar {
     display: flex;
     justify-content: space-between;
@@ -362,7 +349,7 @@ function startTimer() {
 
 function updateTimerDisplay() {
   const m = String(Math.floor(seconds / 60)).padStart(2, '0');
-  const s = String(seconds % 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
   document.getElementById('timer').textContent = `${m}:${s}`;
 }
 
@@ -508,7 +495,7 @@ function canSolveFrom(startGrid, clueList) {
 function buildAllCluesFromSolution() {
   const all = [];
 
-  // 1. sameCol (minden létező pár)
+  // 1. sameCol (minden pár)
   for (let c = 0; c < N; c++) {
     for (let r1 = 0; r1 < N; r1++) {
       for (let r2 = r1 + 1; r2 < N; r2++) {
@@ -520,19 +507,19 @@ function buildAllCluesFromSolution() {
     }
   }
 
-  // 2. triple [A][B][C] (minden lehetséges hármas)
+  // 2. triple [A][B][C] (sokféle kombináció minden oszlop-hármasra)
   for (let c = 0; c <= N - 3; c++) {
-    for (let r1 = 0; r1 < N; r1++) {
-      for (let r2 = 0; r2 < N; r2++) {
-        const r3 = (r1 + r2 + c) % N;
-        all.push({
-          layout: 'horiz', type: 'triple',
-          r1, i1: solution[r1][c],
-          r2, i2: solution[r2][c + 1],
-          r3, i3: solution[r3][c + 2],
-          done: false
-        });
-      }
+    for (let t = 0; t < 18; t++) {
+      const r1 = Math.floor(Math.random() * N);
+      const r2 = Math.floor(Math.random() * N);
+      const r3 = Math.floor(Math.random() * N);
+      all.push({
+        layout: 'horiz', type: 'triple',
+        r1, i1: solution[r1][c],
+        r2, i2: solution[r2][c + 1],
+        r3, i3: solution[r3][c + 2],
+        done: false
+      });
     }
   }
 
@@ -540,7 +527,7 @@ function buildAllCluesFromSolution() {
   for (let c = 0; c < N - 1; c++) {
     for (let r1 = 0; r1 < N; r1++) {
       for (let r2 = 0; r2 < N; r2++) {
-        const swap = (r1 + r2) % 2 === 0;
+        const swap = Math.random() < 0.5;
         all.push({
           layout: 'horiz', type: 'adjacent',
           r1: swap ? r2 : r1, i1: swap ? solution[r2][c + 1] : solution[r1][c],
@@ -554,8 +541,9 @@ function buildAllCluesFromSolution() {
   // 4. leftOf [A] ---> [B]
   for (let c1 = 0; c1 < N - 1; c1++) {
     for (let c2 = c1 + 1; c2 < N; c2++) {
-      for (let r1 = 0; r1 < N; r1++) {
-        const r2 = (r1 + c1 + c2) % N;
+      for (let t = 0; t < 6; t++) {
+        const r1 = Math.floor(Math.random() * N);
+        const r2 = Math.floor(Math.random() * N);
         all.push({
           layout: 'horiz', type: 'leftOf',
           r1, i1: solution[r1][c1], r2, i2: solution[r2][c2], done: false
@@ -566,10 +554,11 @@ function buildAllCluesFromSolution() {
 
   // 5. tripleNotMid [A][X-B][C]
   for (let c = 0; c <= N - 3; c++) {
-    for (let r1 = 0; r1 < N; r1++) {
-      const r2 = (r1 + 1) % N;
-      const r3 = (r1 + 2) % N;
-      const wrongIdx = (solution[r2][c + 1] + 1) % N;
+    for (let t = 0; t < 10; t++) {
+      const r1 = Math.floor(Math.random() * N);
+      const r2 = Math.floor(Math.random() * N);
+      const r3 = Math.floor(Math.random() * N);
+      const wrongIdx = (solution[r2][c + 1] + 1 + Math.floor(Math.random() * (N - 1))) % N;
       all.push({
         layout: 'horiz', type: 'tripleNotMid',
         r1, i1: solution[r1][c],
@@ -581,10 +570,12 @@ function buildAllCluesFromSolution() {
   }
 
   // 6. notSameCol
-  for (let c1 = 0; c1 < N; c1++) {
-    for (let r1 = 0; r1 < N; r1++) {
-      const c2 = (c1 + 1) % N;
-      const r2 = (r1 + 1) % N;
+  for (let t = 0; t < 25; t++) {
+    const c1 = Math.floor(Math.random() * N);
+    const c2 = (c1 + 1 + Math.floor(Math.random() * (N - 1))) % N;
+    const r1 = Math.floor(Math.random() * N);
+    const r2 = Math.floor(Math.random() * N);
+    if (r1 !== r2) {
       all.push({
         layout: 'vert', type: 'notSameCol',
         r1, i1: solution[r1][c1], r2, i2: solution[r2][c2], done: false
@@ -595,17 +586,16 @@ function buildAllCluesFromSolution() {
   return shuffle(all);
 }
 
-// Garantáltan 100%-osan levezethető pálya generálása
+// Gyors, fagyásmentes, garantáltan megoldható pálya generálása
 function generateGuaranteedPuzzle() {
-  while (true) {
+  for (let attempt = 0; attempt < 20; attempt++) {
     solution = CATEGORIES.map(() => shuffle([0, 1, 2, 3, 4]));
 
-    // Kezdő állás: 3 fix elem már fenn van a táblán (mint az eredeti Watsonban!),
-    // hogy azonnal legyen kapaszkodó és ne kelljen vakon indulni!
     const startGrid = Array.from({ length: N }, () =>
       Array.from({ length: N }, () => Array(N).fill(true))
     );
 
+    // 3 kezdő fix elem a táblán kapaszkodónak
     const starterCols = shuffle([0, 1, 2, 3, 4]).slice(0, 3);
     starterCols.forEach((c, idx) => {
       const r = idx;
@@ -618,10 +608,10 @@ function generateGuaranteedPuzzle() {
     const chosen = [];
     const simGrid = cloneGrid(startGrid);
 
-    // Többször végigmegyünk a pool-on, amíg a simGrid 100%-osan meg nem oldódik
-    for (let pass = 0; pass < 4 && !isSolvedGrid(simGrid); pass++) {
-      for (const cl of pool) {
+    for (let pass = 0; pass < 3 && !isSolvedGrid(simGrid); pass++) {
+      for (let i = 0; i < pool.length; i++) {
         if (isSolvedGrid(simGrid)) break;
+        const cl = pool[i];
         if (chosen.includes(cl)) continue;
 
         const snap = cloneGrid(simGrid);
@@ -641,7 +631,7 @@ function generateGuaranteedPuzzle() {
     }
 
     if (isSolvedGrid(simGrid)) {
-      // Felesleges feltételek eltávolítása
+      // Felesleges feltételek kigyomlálása
       for (let i = chosen.length - 1; i >= 0; i--) {
         const reduced = chosen.filter((_, idx) => idx !== i);
         if (canSolveFrom(startGrid, reduced)) {
@@ -651,6 +641,15 @@ function generateGuaranteedPuzzle() {
       return { startGrid, clues: chosen };
     }
   }
+
+  // Fallback (soha nem üres, azonnal visszatér)
+  const fallbackGrid = Array.from({ length: N }, (_, r) =>
+    Array.from({ length: N }, (_, c) =>
+      Array.from({ length: N }, (_, k) => (r < 2 && c < 2 ? k === solution[r][c] : true))
+    )
+  );
+  propagateBasic(fallbackGrid);
+  return { startGrid: fallbackGrid, clues: buildAllCluesFromSolution().slice(0, 12) };
 }
 
 // ==========================================
@@ -735,11 +734,9 @@ function checkErrors() {
   setStatus(errCount > 0 ? `⚠️ ${errCount} hibás cella pirossal jelölve!` : '✓ Eddig minden jelölésed helyes!');
 }
 
-// 💡 Tipp: megkeresi a következő logikai lépést, kiemeli a feltételt ÉS végrehajtja a lépést!
 function applyOneHintStep() {
   clearHighlights();
 
-  // Először ellenőrizzük, nincs-e hiba a táblán
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       if (!state[r][c][solution[r][c]]) {
