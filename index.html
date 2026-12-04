@@ -6,11 +6,11 @@
 <title>Watson 5×5</title>
 <style>
   :root {
-    --bg: #181a1f;
-    --panel: #22252c;
-    --border: #3a3f4b;
-    --text: #f1f3f5;
-    --muted: #8b92a2;
+    --bg: #121418;
+    --panel: #1c1f26;
+    --border: #323744;
+    --text: #ffffff;
+    --muted: #9aa2b4;
     --red: #ff3b30;
     --gold: #ffcc00;
     --green: #34c759;
@@ -25,39 +25,39 @@
 
   body {
     margin: 0;
-    padding: 8px;
+    padding: 4px;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-    max-width: 680px;
+    max-width: 600px;
     margin-left: auto;
     margin-right: auto;
-    gap: 8px;
+    gap: 6px;
   }
 
-  /* 5x5 Főtábla */
+  /* 5x5 Főtábla - teljes szélesség, nagy cellák */
   .board {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
-    background: #101216;
-    padding: 5px;
-    border-radius: 8px;
+    gap: 3px;
+    background: #0a0b0e;
+    padding: 3px;
+    border-radius: 6px;
     border: 1px solid var(--border);
   }
 
   .cell {
-    border-radius: 5px;
-    aspect-ratio: 1.15 / 1;
+    border-radius: 4px;
+    height: 62px;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
     overflow: hidden;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
   }
 
   .cell.error {
@@ -65,17 +65,18 @@
     z-index: 2;
   }
 
-  /* Kategória színek (MacBookos Watson stílus) */
-  .cat-0 { background: #636872; color: #ffffff; } /* Szürke: Betűk */
-  .cat-1 { background: #5b2ce6; color: #ffffff; } /* Lila: Sakk */
-  .cat-2 { background: #0f7682; color: #ffffff; } /* Türkiz: Szimbólumok */
-  .cat-3 { background: #8c1c46; color: #ffffff; } /* Bordó: Görög */
-  .cat-4 { background: #d96b00; color: #ffffff; } /* Narancs: Számok */
+  /* Magas kontrasztú kategória színek */
+  .cat-0 { background: #5a606b; color: #ffffff; } /* Szürke: Betűk */
+  .cat-1 { background: #5525e6; color: #ffffff; } /* Lila: Sakk */
+  .cat-2 { background: #0b727d; color: #ffffff; } /* Türkiz: Szimbólumok */
+  .cat-3 { background: #8a1943; color: #ffffff; } /* Bordó: Görög */
+  .cat-4 { background: #d46500; color: #ffffff; } /* Narancs: Számok */
 
   .solved-symbol {
-    font-size: clamp(1.5rem, 5vw, 2.2rem);
-    font-weight: 800;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.45);
+    font-size: 2.15rem;
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.55);
     cursor: pointer;
     width: 100%;
     height: 100%;
@@ -84,14 +85,14 @@
     justify-content: center;
   }
 
-  /* 5 jelölő egy cellán belül: felül 3, alul 2 (mint az eredetiben!) */
+  /* 3x2-es nagyított jelölő rács a cellában */
   .cand-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(2, 1fr);
     width: 100%;
     height: 100%;
-    padding: 2px;
+    padding: 1px;
     gap: 1px;
   }
 
@@ -99,43 +100,34 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: clamp(0.78rem, 2.8vw, 1.05rem);
-    font-weight: 800;
+    font-size: 1.08rem;
+    font-weight: 900;
+    line-height: 1;
     border-radius: 3px;
     cursor: pointer;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-    transition: opacity 0.1s;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
   }
 
   .cand:active {
-    background: rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.3);
   }
 
   .cand.elim {
-    opacity: 0.14;
+    opacity: 0.12;
   }
 
-  /* Feltételek (Clues) konténer */
+  /* Feltételek konténer */
   .clues-wrapper {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     background: var(--panel);
-    padding: 8px;
-    border-radius: 8px;
+    padding: 7px;
+    border-radius: 6px;
     border: 1px solid var(--border);
   }
 
-  .section-label {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--muted);
-    font-weight: 700;
-  }
-
-  /* Függőleges (oszlop) feltételek */
-  .vert-clues {
+  .vert-clues, .horiz-clues {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -146,16 +138,8 @@
     flex-direction: column;
     border-radius: 5px;
     overflow: hidden;
-    border: 2px solid #3c424f;
+    border: 2px solid #3f4656;
     cursor: pointer;
-    transition: opacity 0.15s, transform 0.1s;
-  }
-
-  /* Vízszintes (sorrend / szomszéd) feltételek */
-  .horiz-clues {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
   }
 
   .h-card {
@@ -164,39 +148,38 @@
     align-items: center;
     border-radius: 5px;
     overflow: hidden;
-    border: 2px solid #3c424f;
+    border: 2px solid #3f4656;
     cursor: pointer;
     position: relative;
-    transition: opacity 0.15s, transform 0.1s;
   }
 
   .v-card.done, .h-card.done {
-    opacity: 0.25;
+    opacity: 0.22;
   }
 
   .v-card.hint-glow, .h-card.hint-glow {
     border-color: var(--gold);
-    box-shadow: 0 0 10px rgba(255, 204, 0, 0.6);
+    box-shadow: 0 0 12px rgba(255, 204, 0, 0.85);
   }
 
+  /* Nagyobb feltétel-csempék */
   .tile {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.15rem;
-    font-weight: 800;
+    font-size: 1.3rem;
+    font-weight: 900;
     position: relative;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
   }
 
-  /* Piros X áthúzás a tile-on (pont mint a MacBookos képen!) */
   .tile.neg::before, .tile.neg::after {
     content: '';
     position: absolute;
-    width: 82%;
-    height: 3px;
+    width: 84%;
+    height: 3.5px;
     background: var(--red);
     border-radius: 2px;
     box-shadow: 0 0 3px #000;
@@ -204,20 +187,17 @@
   .tile.neg::before { transform: rotate(45deg); }
   .tile.neg::after  { transform: rotate(-45deg); }
 
-  /* Balra van tőle elválasztó (--->) */
   .arrow-sep {
-    background: #14171c;
+    background: #101216;
     color: var(--red);
-    height: 34px;
+    height: 38px;
     padding: 0 5px;
     display: flex;
     align-items: center;
     font-weight: 900;
-    font-size: 0.9rem;
-    letter-spacing: -1px;
+    font-size: 1rem;
   }
 
-  /* Szomszédos (bármelyik irány) piros nyíl alul */
   .h-card.adjacent::after {
     content: '⟷';
     position: absolute;
@@ -225,20 +205,20 @@
     left: 50%;
     transform: translateX(-50%);
     color: var(--red);
-    font-size: 0.95rem;
+    font-size: 1.05rem;
     font-weight: 900;
     text-shadow: 0 0 3px #000, 0 0 3px #000;
     pointer-events: none;
   }
 
-  /* Alsó vezérlősáv (Watson stílusban) */
+  /* Alsó vezérlősáv */
   .bottom-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     background: var(--panel);
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 7px 9px;
+    border-radius: 6px;
     border: 1px solid var(--border);
     gap: 6px;
   }
@@ -247,7 +227,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 1rem;
     font-weight: 700;
-    color: #d0d6e2;
+    color: #e0e5f0;
   }
 
   .btn-group {
@@ -260,9 +240,9 @@
     color: #fff;
     border: 1px solid #485063;
     border-radius: 6px;
-    padding: 6px 10px;
-    font-size: 0.85rem;
-    font-weight: 700;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    font-weight: 800;
     cursor: pointer;
   }
 
@@ -270,31 +250,37 @@
   button:disabled { opacity: 0.4; }
   button.new-btn { background: #2b7de9; border-color: #2b7de9; }
 
+  .status-msg {
+    font-size: 0.82rem;
+    color: var(--gold);
+    text-align: center;
+    min-height: 18px;
+    font-weight: 600;
+  }
+
   .banner {
     display: none;
     background: #163824;
     border: 1px solid var(--green);
     color: #b9f6ca;
     padding: 10px;
-    border-radius: 8px;
+    border-radius: 6px;
     text-align: center;
     font-weight: 700;
   }
   .banner.show { display: block; }
 
-  /* Jelmagyarázat modal */
   .legend {
     display: none;
     background: #14171d;
     border: 1px solid #485063;
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 10px;
-    font-size: 0.82rem;
-    line-height: 1.45;
-    color: #cfd6e6;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #d8dfed;
   }
   .legend.show { display: block; }
-  .legend b { color: #fff; }
 </style>
 </head>
 <body>
@@ -303,11 +289,10 @@
 
 <div class="board" id="board"></div>
 
-<div class="clues-wrapper">
-  <div class="section-label">Oszlop-kapcsolatok (koppints a kipipáláshoz)</div>
-  <div class="vert-clues" id="vertClues"></div>
+<div class="status-msg" id="statusMsg">Koppintás: kizárás • Hosszan nyomás: kiválasztás</div>
 
-  <div class="section-label">Sorrend és szomszédság</div>
+<div class="clues-wrapper">
+  <div class="vert-clues" id="vertClues"></div>
   <div class="horiz-clues" id="horizClues"></div>
 </div>
 
@@ -315,20 +300,20 @@
   <div class="timer" id="timer">00:00</div>
   <div class="btn-group">
     <button onclick="toggleLegend()">?</button>
-    <button onclick="showHint()">💡</button>
-    <button onclick="checkErrors()">✓</button>
+    <button onclick="applyOneHintStep()" title="Következő logikai lépés">💡 Tipp</button>
+    <button onclick="checkErrors()" title="Hibák ellenőrzése">✓</button>
     <button onclick="undoMove()" id="undoBtn" disabled>↩</button>
     <button class="new-btn" onclick="newGame()">Új</button>
   </div>
 </div>
 
 <div class="legend" id="legendBox">
-  <b>Irányítás:</b> Koppintás = kizárás / visszaállítás &nbsp;|&nbsp; Hosszan nyomás (vagy jobb klikk) = kiválasztás.<br>
   <b>Függőleges kártyák:</b> Egymás alatti elemek ugyanabban az oszlopban vannak. A <b>piros X</b> azt jelenti, hogy az az elem <b>nincs</b> abban az oszlopban.<br>
   <b>Vízszintes kártyák:</b><br>
   • <b>[A] ···▶ [B]</b>: A balra van B-től (bármennyi oszloppal).<br>
-  • <b>[A] ⟷ [B]</b>: A és B közvetlen szomszédos oszlopban van (bármelyik sorrendben).<br>
-  • <b>[A] [B] [C]</b>: Közvetlen szomszédok ebben a sorrendben. Ha középen <b>piros X</b> van, A és C között 1 oszlop van, de az nem B!
+  • <b>[A] ⟷ [B]</b>: Közvetlen szomszédos oszlopban vannak (bármelyik irányban).<br>
+  • <b>[A] [B] [C]</b>: Közvetlen szomszédok ebben a sorrendben. Ha középen <b>piros X</b> van, A és C között 1 oszlop van, és az nem B!<br>
+  <b>💡 Tipp gomb:</b> Megmutatja a következő feltételt, amiből lépni tudsz, és ki is zárja a felesleges jelölőt.
 </div>
 
 <script>
@@ -341,8 +326,8 @@ const CATEGORIES = [
   { items: ['1', '2', '3', '4', '5'] }
 ];
 
-let solution = []; // solution[row][col] = itemIdx
-let state = [];    // state[row][col] = bool[5] (true = lehetséges, false = kizárva)
+let solution = [];
+let state = [];
 let history = [];
 let clues = [];
 let seconds = 0;
@@ -361,6 +346,10 @@ function toggleLegend() {
   document.getElementById('legendBox').classList.toggle('show');
 }
 
+function setStatus(msg) {
+  document.getElementById('statusMsg').textContent = msg;
+}
+
 function startTimer() {
   clearInterval(timerInterval);
   seconds = 0;
@@ -373,13 +362,10 @@ function startTimer() {
 
 function updateTimerDisplay() {
   const m = String(Math.floor(seconds / 60)).padStart(2, '0');
-  const s = String(seconds % 60).padStart(2, '0');
+  const s = String(seconds % 60)).padStart(2, '0');
   document.getElementById('timer').textContent = `${m}:${s}`;
 }
 
-// ==========================================
-// DEDUKTÍV MEGOLDÓ MOTOR (Zero-Guessing)
-// ==========================================
 function cloneGrid(g) {
   return g.map(row => row.map(cell => [...cell]));
 }
@@ -398,7 +384,6 @@ function propagateBasic(g) {
   let loop = true;
   while (loop) {
     loop = false;
-    // 1. Ha egy cellában csak 1 lehetőség maradt, a sor többi oszlopából kizárjuk
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const idx = g[r][c].indexOf(true);
@@ -413,7 +398,6 @@ function propagateBasic(g) {
         }
       }
     }
-    // 2. Ha egy elem a sorban már csak egyetlen oszlopban lehetséges, ott fixáljuk
     for (let r = 0; r < N; r++) {
       for (let idx = 0; idx < N; idx++) {
         let possibleCol = -1;
@@ -439,19 +423,12 @@ function applyClueStep(g, cl) {
   let changed = false;
 
   if (cl.type === 'sameCol') {
-    // [A] és [B] egy oszlopban van: A csak ott lehet, ahol B is lehetséges (és fordítva)
     for (let c = 0; c < N; c++) {
-      if (g[cl.r1][c][cl.i1] && !g[cl.r2][c][cl.i2]) {
-        g[cl.r1][c][cl.i1] = false; changed = true;
-      }
-      if (g[cl.r2][c][cl.i2] && !g[cl.r1][c][cl.i1]) {
-        g[cl.r2][c][cl.i2] = false; changed = true;
-      }
+      if (g[cl.r1][c][cl.i1] && !g[cl.r2][c][cl.i2]) { g[cl.r1][c][cl.i1] = false; changed = true; }
+      if (g[cl.r2][c][cl.i2] && !g[cl.r1][c][cl.i1]) { g[cl.r2][c][cl.i2] = false; changed = true; }
     }
   }
-
   else if (cl.type === 'notSameCol') {
-    // [A] és [B] (piros X) nincs egy oszlopban: ha egyik fix, másik onnan kizárva
     for (let c = 0; c < N; c++) {
       const aFixed = g[cl.r1][c][cl.i1] && g[cl.r1][c].filter(Boolean).length === 1;
       const bFixed = g[cl.r2][c][cl.i2] && g[cl.r2][c].filter(Boolean).length === 1;
@@ -459,9 +436,7 @@ function applyClueStep(g, cl) {
       if (bFixed && g[cl.r1][c][cl.i1]) { g[cl.r1][c][cl.i1] = false; changed = true; }
     }
   }
-
   else if (cl.type === 'leftOf') {
-    // [A] ---> [B]: A szigorúan balra van B-től
     let minA = N, maxB = -1;
     for (let c = 0; c < N; c++) {
       if (g[cl.r1][c][cl.i1] && c < minA) minA = c;
@@ -472,9 +447,7 @@ function applyClueStep(g, cl) {
       if (c >= maxB && g[cl.r1][c][cl.i1]) { g[cl.r1][c][cl.i1] = false; changed = true; }
     }
   }
-
   else if (cl.type === 'adjacent') {
-    // [A] <-> [B]: közvetlen szomszédos oszlopban
     for (let c = 0; c < N; c++) {
       if (g[cl.r1][c][cl.i1]) {
         const hasLeft = c > 0 && g[cl.r2][c - 1][cl.i2];
@@ -488,14 +461,10 @@ function applyClueStep(g, cl) {
       }
     }
   }
-
   else if (cl.type === 'triple') {
-    // [A] [B] [C] szigorú sorrendben egymás mellett (c, c+1, c+2)
     const validStarts = [];
     for (let c = 0; c <= N - 3; c++) {
-      if (g[cl.r1][c][cl.i1] && g[cl.r2][c + 1][cl.i2] && g[cl.r3][c + 2][cl.i3]) {
-        validStarts.push(c);
-      }
+      if (g[cl.r1][c][cl.i1] && g[cl.r2][c + 1][cl.i2] && g[cl.r3][c + 2][cl.i3]) validStarts.push(c);
     }
     for (let c = 0; c < N; c++) {
       if (g[cl.r1][c][cl.i1] && !validStarts.includes(c)) { g[cl.r1][c][cl.i1] = false; changed = true; }
@@ -503,15 +472,11 @@ function applyClueStep(g, cl) {
       if (g[cl.r3][c][cl.i3] && !validStarts.includes(c - 2)) { g[cl.r3][c][cl.i3] = false; changed = true; }
     }
   }
-
   else if (cl.type === 'tripleNotMid') {
-    // [A] [X-B] [C]: A és C között pontosan 1 oszlop van (c, c+2), és c+1-ben NINCS B
     const validStarts = [];
     for (let c = 0; c <= N - 3; c++) {
       const bFixedMid = g[cl.r2][c + 1][cl.i2] && g[cl.r2][c + 1].filter(Boolean).length === 1;
-      if (g[cl.r1][c][cl.i1] && g[cl.r3][c + 2][cl.i3] && !bFixedMid) {
-        validStarts.push(c);
-      }
+      if (g[cl.r1][c][cl.i1] && g[cl.r3][c + 2][cl.i3] && !bFixedMid) validStarts.push(c);
     }
     for (let c = 0; c < N; c++) {
       if (g[cl.r1][c][cl.i1] && !validStarts.includes(c)) { g[cl.r1][c][cl.i1] = false; changed = true; }
@@ -527,10 +492,9 @@ function applyClueStep(g, cl) {
   return changed;
 }
 
-function canSolveWithoutGuessing(clueList) {
-  const g = Array.from({ length: N }, () =>
-    Array.from({ length: N }, () => Array(N).fill(true))
-  );
+function canSolveFrom(startGrid, clueList) {
+  const g = cloneGrid(startGrid);
+  propagateBasic(g);
   let progress = true;
   while (progress) {
     progress = false;
@@ -541,13 +505,10 @@ function canSolveWithoutGuessing(clueList) {
   return isSolvedGrid(g);
 }
 
-// ==========================================
-// FELTÉTELEK GENERÁLÁSA
-// ==========================================
 function buildAllCluesFromSolution() {
   const all = [];
 
-  // 1. Függőleges: sameCol
+  // 1. sameCol (minden létező pár)
   for (let c = 0; c < N; c++) {
     for (let r1 = 0; r1 < N; r1++) {
       for (let r2 = r1 + 1; r2 < N; r2++) {
@@ -559,45 +520,56 @@ function buildAllCluesFromSolution() {
     }
   }
 
-  // 2. Függőleges: notSameCol (piros X az alsón)
-  for (let c1 = 0; c1 < N; c1++) {
-    for (let c2 = 0; c2 < N; c2++) {
-      if (c1 === c2) continue;
-      for (let r1 = 0; r1 < N; r1++) {
-        for (let r2 = 0; r2 < N; r2++) {
-          if (r1 === r2) continue;
-          all.push({
-            layout: 'vert', type: 'notSameCol',
-            r1, i1: solution[r1][c1], r2, i2: solution[r2][c2], done: false
-          });
-        }
+  // 2. triple [A][B][C] (minden lehetséges hármas)
+  for (let c = 0; c <= N - 3; c++) {
+    for (let r1 = 0; r1 < N; r1++) {
+      for (let r2 = 0; r2 < N; r2++) {
+        const r3 = (r1 + r2 + c) % N;
+        all.push({
+          layout: 'horiz', type: 'triple',
+          r1, i1: solution[r1][c],
+          r2, i2: solution[r2][c + 1],
+          r3, i3: solution[r3][c + 2],
+          done: false
+        });
       }
     }
   }
 
-  // 3. Vízszintes: triple [A][B][C]
-  for (let c = 0; c <= N - 3; c++) {
-    for (let t = 0; t < 4; t++) {
-      const r1 = Math.floor(Math.random() * N);
-      const r2 = Math.floor(Math.random() * N);
-      const r3 = Math.floor(Math.random() * N);
-      all.push({
-        layout: 'horiz', type: 'triple',
-        r1, i1: solution[r1][c],
-        r2, i2: solution[r2][c + 1],
-        r3, i3: solution[r3][c + 2],
-        done: false
-      });
+  // 3. adjacent [A] <-> [B]
+  for (let c = 0; c < N - 1; c++) {
+    for (let r1 = 0; r1 < N; r1++) {
+      for (let r2 = 0; r2 < N; r2++) {
+        const swap = (r1 + r2) % 2 === 0;
+        all.push({
+          layout: 'horiz', type: 'adjacent',
+          r1: swap ? r2 : r1, i1: swap ? solution[r2][c + 1] : solution[r1][c],
+          r2: swap ? r1 : r2, i2: swap ? solution[r1][c] : solution[r2][c + 1],
+          done: false
+        });
+      }
     }
   }
 
-  // 4. Vízszintes: tripleNotMid [A][X-B][C]
+  // 4. leftOf [A] ---> [B]
+  for (let c1 = 0; c1 < N - 1; c1++) {
+    for (let c2 = c1 + 1; c2 < N; c2++) {
+      for (let r1 = 0; r1 < N; r1++) {
+        const r2 = (r1 + c1 + c2) % N;
+        all.push({
+          layout: 'horiz', type: 'leftOf',
+          r1, i1: solution[r1][c1], r2, i2: solution[r2][c2], done: false
+        });
+      }
+    }
+  }
+
+  // 5. tripleNotMid [A][X-B][C]
   for (let c = 0; c <= N - 3; c++) {
-    for (let t = 0; t < 3; t++) {
-      const r1 = Math.floor(Math.random() * N);
-      const r2 = Math.floor(Math.random() * N);
-      const r3 = Math.floor(Math.random() * N);
-      const wrongIdx = (solution[r2][c + 1] + 1 + Math.floor(Math.random() * (N - 1))) % N;
+    for (let r1 = 0; r1 < N; r1++) {
+      const r2 = (r1 + 1) % N;
+      const r3 = (r1 + 2) % N;
+      const wrongIdx = (solution[r2][c + 1] + 1) % N;
       all.push({
         layout: 'horiz', type: 'tripleNotMid',
         r1, i1: solution[r1][c],
@@ -608,28 +580,13 @@ function buildAllCluesFromSolution() {
     }
   }
 
-  // 5. Vízszintes: adjacent [A] <-> [B]
-  for (let c = 0; c < N - 1; c++) {
-    for (let t = 0; t < 4; t++) {
-      const r1 = Math.floor(Math.random() * N);
-      const r2 = Math.floor(Math.random() * N);
-      const swap = Math.random() < 0.5;
+  // 6. notSameCol
+  for (let c1 = 0; c1 < N; c1++) {
+    for (let r1 = 0; r1 < N; r1++) {
+      const c2 = (c1 + 1) % N;
+      const r2 = (r1 + 1) % N;
       all.push({
-        layout: 'horiz', type: 'adjacent',
-        r1: swap ? r2 : r1, i1: swap ? solution[r2][c + 1] : solution[r1][c],
-        r2: swap ? r1 : r2, i2: swap ? solution[r1][c] : solution[r2][c + 1],
-        done: false
-      });
-    }
-  }
-
-  // 6. Vízszintes: leftOf [A] ---> [B]
-  for (let c1 = 0; c1 < N - 1; c1++) {
-    for (let c2 = c1 + 1; c2 < N; c2++) {
-      const r1 = Math.floor(Math.random() * N);
-      const r2 = Math.floor(Math.random() * N);
-      all.push({
-        layout: 'horiz', type: 'leftOf',
+        layout: 'vert', type: 'notSameCol',
         r1, i1: solution[r1][c1], r2, i2: solution[r2][c2], done: false
       });
     }
@@ -638,51 +595,62 @@ function buildAllCluesFromSolution() {
   return shuffle(all);
 }
 
-function generateSolvablePuzzle() {
-  for (let attempt = 0; attempt < 25; attempt++) {
+// Garantáltan 100%-osan levezethető pálya generálása
+function generateGuaranteedPuzzle() {
+  while (true) {
     solution = CATEGORIES.map(() => shuffle([0, 1, 2, 3, 4]));
-    const pool = buildAllCluesFromSolution();
 
-    // Előnyben részesítjük a vizuálisan gazdag kártyákat
-    const priority = { triple: 1, sameCol: 2, adjacent: 3, tripleNotMid: 4, leftOf: 5, notSameCol: 6 };
-    pool.sort((a, b) => priority[a.type] - priority[b.type] + (Math.random() - 0.5) * 2);
-
-    const chosen = [];
-    const testGrid = Array.from({ length: N }, () =>
+    // Kezdő állás: 3 fix elem már fenn van a táblán (mint az eredeti Watsonban!),
+    // hogy azonnal legyen kapaszkodó és ne kelljen vakon indulni!
+    const startGrid = Array.from({ length: N }, () =>
       Array.from({ length: N }, () => Array(N).fill(true))
     );
 
-    for (const cl of pool) {
-      if (isSolvedGrid(testGrid)) break;
-      const snapshot = cloneGrid(testGrid);
-      if (applyClueStep(testGrid, cl)) {
-        // Csak akkor tartjuk meg a feltételt, ha ténylegesen adott új információt!
-        let loop = true;
-        while (loop) {
-          loop = false;
-          for (const prev of chosen) {
-            if (applyClueStep(testGrid, prev)) loop = true;
+    const starterCols = shuffle([0, 1, 2, 3, 4]).slice(0, 3);
+    starterCols.forEach((c, idx) => {
+      const r = idx;
+      const val = solution[r][c];
+      for (let k = 0; k < N; k++) startGrid[r][c][k] = (k === val);
+    });
+    propagateBasic(startGrid);
+
+    const pool = buildAllCluesFromSolution();
+    const chosen = [];
+    const simGrid = cloneGrid(startGrid);
+
+    // Többször végigmegyünk a pool-on, amíg a simGrid 100%-osan meg nem oldódik
+    for (let pass = 0; pass < 4 && !isSolvedGrid(simGrid); pass++) {
+      for (const cl of pool) {
+        if (isSolvedGrid(simGrid)) break;
+        if (chosen.includes(cl)) continue;
+
+        const snap = cloneGrid(simGrid);
+        if (applyClueStep(simGrid, cl)) {
+          let loop = true;
+          while (loop) {
+            loop = false;
+            for (const prev of chosen) {
+              if (applyClueStep(simGrid, prev)) loop = true;
+            }
           }
+          chosen.push(cl);
+        } else {
+          for (let r = 0; r < N; r++) simGrid[r] = snap[r];
         }
-        chosen.push(cl);
-      } else {
-        // Ha nem adott új infót, visszaállítjuk
-        for (let r = 0; r < N; r++) testGrid[r] = snapshot[r];
       }
     }
 
-    if (isSolvedGrid(testGrid)) {
-      // Felesleges feltételek kigyomlálása visszafelé
+    if (isSolvedGrid(simGrid)) {
+      // Felesleges feltételek eltávolítása
       for (let i = chosen.length - 1; i >= 0; i--) {
         const reduced = chosen.filter((_, idx) => idx !== i);
-        if (canSolveWithoutGuessing(reduced)) {
+        if (canSolveFrom(startGrid, reduced)) {
           chosen.splice(i, 1);
         }
       }
-      return chosen;
+      return { startGrid, clues: chosen };
     }
   }
-  return buildAllCluesFromSolution().slice(0, 14);
 }
 
 // ==========================================
@@ -690,7 +658,7 @@ function generateSolvablePuzzle() {
 // ==========================================
 function saveHistory() {
   history.push(JSON.stringify(state));
-  if (history.length > 50) history.shift();
+  if (history.length > 60) history.shift();
   document.getElementById('undoBtn').disabled = false;
 }
 
@@ -707,11 +675,11 @@ function newGame() {
   history = [];
   document.getElementById('undoBtn').disabled = true;
 
-  state = Array.from({ length: N }, () =>
-    Array.from({ length: N }, () => Array(N).fill(true))
-  );
+  const puzzle = generateGuaranteedPuzzle();
+  state = puzzle.startGrid;
+  clues = puzzle.clues;
 
-  clues = generateSolvablePuzzle();
+  setStatus('Koppintás: kizárás • Hosszan nyomás: kiválasztás');
   renderBoard();
   renderClues();
   startTimer();
@@ -726,7 +694,7 @@ function toggleCandidate(r, c, idx) {
   saveHistory();
   clearHighlights();
   state[r][c][idx] = !state[r][c][idx];
-  autoPropagateUser();
+  propagateBasic(state);
   renderBoard();
   checkWin();
 }
@@ -735,7 +703,7 @@ function selectCandidate(r, c, idx) {
   saveHistory();
   clearHighlights();
   for (let k = 0; k < N; k++) state[r][c][k] = (k === idx);
-  autoPropagateUser();
+  propagateBasic(state);
   renderBoard();
   checkWin();
 }
@@ -747,27 +715,6 @@ function resetCell(r, c) {
   renderBoard();
 }
 
-// Automatikus kizárás ugyanabban a sorban, ha egy elem fixálódott
-function autoPropagateUser() {
-  let loop = true;
-  while (loop) {
-    loop = false;
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        const fixed = isCellSolved(r, c);
-        if (fixed !== -1) {
-          for (let oc = 0; oc < N; oc++) {
-            if (oc !== c && state[r][oc][fixed]) {
-              state[r][oc][fixed] = false;
-              loop = true;
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
 function clearHighlights() {
   document.querySelectorAll('.cell.error').forEach(el => el.classList.remove('error'));
   document.querySelectorAll('.hint-glow').forEach(el => el.classList.remove('hint-glow'));
@@ -775,29 +722,49 @@ function clearHighlights() {
 
 function checkErrors() {
   clearHighlights();
+  let errCount = 0;
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       const correctIdx = solution[r][c];
       if (!state[r][c][correctIdx]) {
         document.getElementById(`cell-${r}-${c}`).classList.add('error');
+        errCount++;
       }
     }
   }
+  setStatus(errCount > 0 ? `⚠️ ${errCount} hibás cella pirossal jelölve!` : '✓ Eddig minden jelölésed helyes!');
 }
 
-// 💡 Tipp: megkeresi az első olyan feltételt, ami a jelenlegi állásból új lépést ad
-function showHint() {
+// 💡 Tipp: megkeresi a következő logikai lépést, kiemeli a feltételt ÉS végrehajtja a lépést!
+function applyOneHintStep() {
   clearHighlights();
+
+  // Először ellenőrizzük, nincs-e hiba a táblán
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (!state[r][c][solution[r][c]]) {
+        checkErrors();
+        return;
+      }
+    }
+  }
+
   for (let i = 0; i < clues.length; i++) {
-    if (clues[i].done) continue;
     const test = cloneGrid(state);
     if (applyClueStep(test, clues[i])) {
-      document.getElementById(`clue-${i}`).classList.add('hint-glow');
+      saveHistory();
+      state = test;
+      if (clues[i].done) clues[i].done = false;
+      renderBoard();
+      renderClues();
+      const el = document.getElementById(`clue-${i}`);
+      if (el) el.classList.add('hint-glow');
+      setStatus('💡 A sárgán keretezett feltételből léptünk egyet!');
+      checkWin();
       return;
     }
   }
-  // Ha csak alap sor-kizárás maradt hátra
-  checkErrors();
+  setStatus('💡 Minden feltétel ki van használva!');
 }
 
 function checkWin() {
@@ -809,11 +776,9 @@ function checkWin() {
   clearInterval(timerInterval);
   document.getElementById('winTime').textContent = document.getElementById('timer').textContent;
   document.getElementById('winBanner').classList.add('show');
+  setStatus('🎉 Szép munka!');
 }
 
-// ==========================================
-// KIRAJZOLÁS
-// ==========================================
 function renderBoard() {
   const board = document.getElementById('board');
   board.innerHTML = '';
@@ -855,7 +820,7 @@ function renderBoard() {
               longPress = true;
               if (navigator.vibrate) navigator.vibrate(25);
               selectCandidate(r, c, i);
-            }, 320);
+            }, 300);
           });
 
           cand.addEventListener('pointerup', (e) => {
