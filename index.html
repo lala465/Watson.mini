@@ -43,6 +43,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 4px 2px 10px;
+    gap: 8px;
   }
 
   h1 {
@@ -53,7 +54,7 @@
 
   .controls {
     display: flex;
-    gap: 8px;
+    gap: 6px;
   }
 
   button {
@@ -61,7 +62,7 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 7px 12px;
+    padding: 7px 10px;
     font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
@@ -78,7 +79,6 @@
     border-color: var(--accent);
   }
 
-  /* Tábla */
   .board {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -119,7 +119,6 @@
     background: #3a1f24;
   }
 
-  /* Kész (kiválasztott) elem a cellában */
   .solved-item {
     font-size: 2rem;
     font-weight: 800;
@@ -127,7 +126,6 @@
     cursor: pointer;
   }
 
-  /* 2x2-es jelölő rács a megoldatlan cellában */
   .candidates {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -159,7 +157,6 @@
     text-decoration: line-through;
   }
 
-  /* Súgó sáv */
   .hint-bar {
     font-size: 0.78rem;
     color: #9aa7c0;
@@ -167,14 +164,12 @@
     margin: 8px 0;
   }
 
-  /* Nyomok (Clues) */
   .clues-box {
-    flex: 1;
+    min-height: 140px;
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -212,7 +207,6 @@
     min-width: 28px;
   }
 
-  /* Győzelmi üzenet */
   .banner {
     display: none;
     background: #173826;
@@ -259,8 +253,15 @@ const ROWS = [
   { name: 'Színek', items: ['🟥', '🟦', '🟩', '🟨'], color: '#ffffff' }
 ];
 
-let solution = []; // solution[row][col] = itemIndex (0..3)
-let state = [];    // state[row][col] = { solved: null | itemIndex, elim: [bool, bool, bool, bool] }
+const PERMS = [
+  [0,1,2,3],[0,1,3,2],[0,2,1,3],[0,2,3,1],[0,3,1,2],[0,3,2,1],
+  [1,0,2,3],[1,0,3,2],[1,2,0,3],[1,2,3,0],[1,3,0,2],[1,3,2,0],
+  [2,0,1,3],[2,0,3,1],[2,1,0,3],[2,1,3,0],[2,3,0,1],[2,3,1,0],
+  [3,0,1,2],[3,0,2,1],[3,1,0,2],[3,1,2,0],[3,2,0,1],[3,2,1,0]
+];
+
+let solution = [];
+let state = [];
 let history = [];
 let clues = [];
 
@@ -287,44 +288,17 @@ function undoMove() {
   renderBoard();
 }
 
-function newGame() {
-  document.getElementById('winBanner').classList.remove('show');
-  history = [];
-  document.getElementById('undoBtn').disabled = true;
-
-  // 1. Megoldás generálása (minden sor egy permutáció)
-  solution = ROWS.map(() => shuffle([0, 1, 2, 3]));
-
-  // 2. Kezdő állapot (minden jelölő aktív)
-  state = Array.from({ length: 4 }, () =>
-    Array.from({ length: 4 }, () => ({
-      solved: null,
-      elim: [false, false, false, false]
-    }))
-  );
-
-  // 3. Nyomok generálása és szűrése, hogy egyértelműen megoldható legyen
-  clues = generateSolvableClues();
-  renderBoard();
-  renderClues();
-}
-
 function badge(r, idx) {
   const color = ROWS[r].color;
   const label = ROWS[r].items[idx];
   return `<span class="badge" style="color:${color}">${label}</span>`;
 }
 
-// Nyom-típusok:
-// - sameCol: két elem ugyanabban az oszlopban van
-// - leftOf: A szigorúan balra van B-től
-// - nextTo: A és B szomszédos oszlopban van
-// - notSameCol: A és B nincs egy oszlopban
-function generateAllPossibleClues() {
+function generateCluePool() {
   const list = [];
 
+  // 1. Ugyanabban az oszlopban
   for (let c = 0; c < 4; c++) {
-    // Ugyanabban az oszlopban (vertical pair)
     for (let r1 = 0; r1 < 4; r1++) {
       for (let r2 = r1 + 1; r2 < 4; r2++) {
         const i1 = solution[r1][c];
@@ -338,11 +312,10 @@ function generateAllPossibleClues() {
     }
   }
 
-  // Szomszédos (nextTo)
+  // 2. Szomszédos oszlopban
   for (let c = 0; c < 3; c++) {
     for (let r1 = 0; r1 < 4; r1++) {
       for (let r2 = 0; r2 < 4; r2++) {
-        if (r1 === r2 && c > 0) continue; // duplikáció csökkentése
         const i1 = solution[r1][c];
         const i2 = solution[r2][c + 1];
         list.push({
@@ -354,8 +327,8 @@ function generateAllPossibleClues() {
     }
   }
 
-  // Balra van tőle (leftOf)
-  for (let c1 = 0; c1 < 4; c1++) {
+  // 3. Balra van tőle
+  for (let c1 = 0; c1 < 3; c1++) {
     for (let c2 = c1 + 1; c2 < 4; c2++) {
       for (let r1 = 0; r1 < 4; r1++) {
         for (let r2 = 0; r2 < 4; r2++) {
@@ -371,7 +344,7 @@ function generateAllPossibleClues() {
     }
   }
 
-  // Nincs egy oszlopban (notSameCol)
+  // 4. Nincs egy oszlopban
   for (let c1 = 0; c1 < 4; c1++) {
     for (let c2 = 0; c2 < 4; c2++) {
       if (c1 === c2) continue;
@@ -392,38 +365,34 @@ function generateAllPossibleClues() {
   return shuffle(list);
 }
 
-// Ellenőrzi, hogy egy adott nyom-halmaz egyértelműen meghatározza-e a megoldást
-function countSolutions(clueSet) {
-  const perms = [
-    [0,1,2,3],[0,1,3,2],[0,2,1,3],[0,2,3,1],[0,3,1,2],[0,3,2,1],
-    [1,0,2,3],[1,0,3,2],[1,2,0,3],[1,2,3,0],[1,3,0,2],[1,3,2,0],
-    [2,0,1,3],[2,0,3,1],[2,1,0,3],[2,1,3,0],[2,3,0,1],[2,3,1,0],
-    [3,0,1,2],[3,0,2,1],[3,1,0,2],[3,1,2,0],[3,2,0,1],[3,2,1,0]
-  ];
+function checkClue(grid, cl) {
+  const c1 = grid[cl.r1].indexOf(cl.i1);
+  const c2 = grid[cl.r2].indexOf(cl.i2);
+  if (cl.type === 'sameCol') return c1 === c2;
+  if (cl.type === 'notSameCol') return c1 !== c2;
+  if (cl.type === 'nextTo') return Math.abs(c1 - c2) === 1;
+  if (cl.type === 'leftOf') return c1 < c2;
+  return true;
+}
 
-  function checkClue(grid, cl) {
-    const c1 = grid[cl.r1].indexOf(cl.i1);
-    const c2 = grid[cl.r2].indexOf(cl.i2);
-    if (cl.type === 'sameCol') return c1 === c2;
-    if (cl.type === 'notSameCol') return c1 !== c2;
-    if (cl.type === 'nextTo') return Math.abs(c1 - c2) === 1;
-    if (cl.type === 'leftOf') return c1 < c2;
-    return true;
-  }
-
+function countSolutions(clueSet, stepLimit = 4000) {
   let count = 0;
+  let steps = 0;
   const grid = [null, null, null, null];
 
   function backtrack(r) {
-    if (count > 1) return;
+    if (count > 1 || steps > stepLimit) return;
     if (r === 4) {
       count++;
       return;
     }
-    for (const p of perms) {
-      grid[r] = p;
+    for (let pIdx = 0; pIdx < PERMS.length; pIdx++) {
+      steps++;
+      if (steps > stepLimit) return;
+      grid[r] = PERMS[pIdx];
       let ok = true;
-      for (const cl of clueSet) {
+      for (let k = 0; k < clueSet.length; k++) {
+        const cl = clueSet[k];
         if (cl.r1 <= r && cl.r2 <= r) {
           if (!checkClue(grid, cl)) {
             ok = false;
@@ -439,32 +408,45 @@ function countSolutions(clueSet) {
   return count;
 }
 
-function generateSolvableClues() {
-  const pool = generateAllPossibleClues();
-  // Preferáljuk a változatosabb nyomokat (kevesebb notSameCol az elején)
+function generateClues() {
+  const pool = generateCluePool();
   pool.sort((a, b) => (a.type === 'notSameCol' ? 1 : 0) - (b.type === 'notSameCol' ? 1 : 0));
 
   const chosen = [];
   for (const cl of pool) {
-    // Ne adjunk hozzá redundáns nyomot, ha már csak 1 megoldás van
+    if (chosen.length >= 10) break;
     if (countSolutions(chosen) === 1) break;
     const before = countSolutions(chosen);
     chosen.push(cl);
     const after = countSolutions(chosen);
-    if (after === before) {
-      chosen.pop(); // nem szűkítette a teret
+    if (after === before && chosen.length > 4) {
+      chosen.pop();
     }
   }
 
-  // Felesleges nyomok kigyomlálása (minimális, de teljes nyomlista)
-  for (let i = chosen.length - 1; i >= 0; i--) {
-    const test = chosen.filter((_, idx) => idx !== i);
-    if (countSolutions(test) === 1) {
-      chosen.splice(i, 1);
-    }
+  // Biztonsági tartalék, hogy sose legyen üres a lista
+  if (chosen.length === 0) {
+    return pool.slice(0, 8);
   }
-
   return chosen;
+}
+
+function newGame() {
+  document.getElementById('winBanner').classList.remove('show');
+  history = [];
+  document.getElementById('undoBtn').disabled = true;
+
+  solution = ROWS.map(() => shuffle([0, 1, 2, 3]));
+  state = Array.from({ length: 4 }, () =>
+    Array.from({ length: 4 }, () => ({
+      solved: null,
+      elim: [false, false, false, false]
+    }))
+  );
+
+  clues = generateClues();
+  renderBoard();
+  renderClues();
 }
 
 function toggleEliminate(r, c, idx) {
@@ -473,7 +455,6 @@ function toggleEliminate(r, c, idx) {
   const cell = state[r][c];
   cell.elim[idx] = !cell.elim[idx];
 
-  // Ha már csak 1 jelölő maradt, automatikusan kiválasztjuk
   const remaining = cell.elim.map((e, i) => (!e ? i : -1)).filter(i => i !== -1);
   if (remaining.length === 1) {
     selectItem(r, c, remaining[0], false);
@@ -490,7 +471,6 @@ function selectItem(r, c, idx, record = true) {
   cell.elim = [true, true, true, true];
   cell.elim[idx] = false;
 
-  // Automatikus kizárás ugyanabban a sorban a többi oszlopból
   for (let col = 0; col < 4; col++) {
     if (col !== c && state[r][col].solved === null) {
       state[r][col].elim[idx] = true;
@@ -551,7 +531,6 @@ function renderBoard() {
   const board = document.getElementById('board');
   board.innerHTML = '';
 
-  // Oszlop fejlécek
   for (let c = 0; c < 4; c++) {
     const h = document.createElement('div');
     h.className = 'col-header';
@@ -584,7 +563,6 @@ function renderBoard() {
           cand.style.color = ROWS[r].color;
           cand.textContent = ROWS[r].items[i];
 
-          // Érintés kezelése: rövid koppintás = kizárás, hosszú nyomás = kiválasztás
           let pressTimer = null;
           let longPressed = false;
 
