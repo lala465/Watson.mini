@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Watson Mini – Logikai Rejtvény</title>
+<style>
+  :root {
+    --bg: #12151c;
+    --panel: #1c212c;
+    --cell-bg: #252c3a;
+    --border: #343e52;
+    --text: #eef2f7;
+    --muted: #6c7891;
+    --accent: #4da3ff;
+    --success: #2ecc71;
+    --danger: #e74c3c;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 2px 10px;
+  }
+
+  h1 {
+    font-size: 1.15rem;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:active {
+    transform: scale(0.96);
+    background: #2b3344;
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: #0b1320;
+    border-color: var(--accent);
+  }
+
+  /* Tábla */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--panel);
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .col-header {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding-bottom: 2px;
+    font-weight: 700;
+  }
+
+  .cell {
+    background: var(--cell-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .cell.solved {
+    background: #1d2838;
+    border-color: #3f587a;
+  }
+
+  .cell.error {
+    border-color: var(--danger);
+    background: #3a1f24;
+  }
+
+  /* Kész (kiválasztott) elem a cellában */
+  .solved-item {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* 2x2-es jelölő rács a megoldatlan cellában */
+  .candidates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .cand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+    transition: opacity 0.12s, transform 0.1s;
+  }
+
+  .cand:active {
+    transform: scale(0.9);
+  }
+
+  .cand.eliminated {
+    opacity: 0.14;
+    text-decoration: line-through;
+  }
+
+  /* Súgó sáv */
+  .hint-bar {
+    font-size: 0.78rem;
+    color: #9aa7c0;
+    text-align: center;
+    margin: 8px 0;
+  }
+
+  /* Nyomok (Clues) */
+  .clues-box {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .clue {
+    background: var(--cell-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .clue.done {
+    opacity: 0.38;
+    text-decoration: line-through;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #141923;
+    border: 1px solid #3c4861;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-weight: 800;
+    font-size: 1rem;
+    min-width: 28px;
+  }
+
+  /* Győzelmi üzenet */
+  .banner {
+    display: none;
+    background: #173826;
+    border: 1px solid var(--success);
+    color: #b8f7d4;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .banner.show {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔍 Watson Mini</h1>
+  <div class="controls">
+    <button onclick="undoMove()" id="undoBtn" disabled>↩ Vissza</button>
+    <button onclick="checkBoard()">✓ Ellenőrzés</button>
+    <button class="primary" onclick="newGame()">Új játék</button>
+  </div>
+</header>
+
+<div id="winBanner" class="banner">🎉 Gratulálok! Sikeresen megfejtetted a rejtvényt!</div>
+
+<div class="board" id="board"></div>
+
+<div class="hint-bar">
+  <b>Koppintás:</b> kizárás / visszaállítás &nbsp;•&nbsp; <b>Hosszan nyomás:</b> kiválasztás
+</div>
+
+<div class="clues-box" id="clues"></div>
+
+<script>
+const ROWS = [
+  { name: 'Betűk', items: ['A', 'B', 'C', 'D'], color: '#7cc4fa' },
+  { name: 'Számok', items: ['1', '2', '3', '4'], color: '#ffd166' },
+  { name: 'Ikonok', items: ['★', '♥', '▲', '●'], color: '#ff7b9c' },
+  { name: 'Színek', items: ['🟥', '🟦', '🟩', '🟨'], color: '#ffffff' }
+];
+
+let solution = []; // solution[row][col] = itemIndex (0..3)
+let state = [];    // state[row][col] = { solved: null | itemIndex, elim: [bool, bool, bool, bool] }
+let history = [];
+let clues = [];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function saveHistory() {
+  history.push(JSON.stringify(state));
+  if (history.length > 40) history.shift();
+  document.getElementById('undoBtn').disabled = false;
+}
+
+function undoMove() {
+  if (history.length === 0) return;
+  state = JSON.parse(history.pop());
+  document.getElementById('undoBtn').disabled = history.length === 0;
+  clearErrors();
+  renderBoard();
+}
+
+function newGame() {
+  document.getElementById('winBanner').classList.remove('show');
+  history = [];
+  document.getElementById('undoBtn').disabled = true;
+
+  // 1. Megoldás generálása (minden sor egy permutáció)
+  solution = ROWS.map(() => shuffle([0, 1, 2, 3]));
+
+  // 2. Kezdő állapot (minden jelölő aktív)
+  state = Array.from({ length: 4 }, () =>
+    Array.from({ length: 4 }, () => ({
+      solved: null,
+      elim: [false, false, false, false]
+    }))
+  );
+
+  // 3. Nyomok generálása és szűrése, hogy egyértelműen megoldható legyen
+  clues = generateSolvableClues();
+  renderBoard();
+  renderClues();
+}
+
+function badge(r, idx) {
+  const color = ROWS[r].color;
+  const label = ROWS[r].items[idx];
+  return `<span class="badge" style="color:${color}">${label}</span>`;
+}
+
+// Nyom-típusok:
+// - sameCol: két elem ugyanabban az oszlopban van
+// - leftOf: A szigorúan balra van B-től
+// - nextTo: A és B szomszédos oszlopban van
+// - notSameCol: A és B nincs egy oszlopban
+function generateAllPossibleClues() {
+  const list = [];
+
+  for (let c = 0; c < 4; c++) {
+    // Ugyanabban az oszlopban (vertical pair)
+    for (let r1 = 0; r1 < 4; r1++) {
+      for (let r2 = r1 + 1; r2 < 4; r2++) {
+        const i1 = solution[r1][c];
+        const i2 = solution[r2][c];
+        list.push({
+          type: 'sameCol', r1, i1, r2, i2,
+          html: `<span>${badge(r1, i1)} és ${badge(r2, i2)} <b>egy oszlopban</b> van.</span>`,
+          done: false
+        });
+      }
+    }
+  }
+
+  // Szomszédos (nextTo)
+  for (let c = 0; c < 3; c++) {
+    for (let r1 = 0; r1 < 4; r1++) {
+      for (let r2 = 0; r2 < 4; r2++) {
+        if (r1 === r2 && c > 0) continue; // duplikáció csökkentése
+        const i1 = solution[r1][c];
+        const i2 = solution[r2][c + 1];
+        list.push({
+          type: 'nextTo', r1, i1, r2, i2,
+          html: `<span>${badge(r1, i1)} és ${badge(r2, i2)} <b>szomszédos</b> oszlopban van.</span>`,
+          done: false
+        });
+      }
+    }
+  }
+
+  // Balra van tőle (leftOf)
+  for (let c1 = 0; c1 < 4; c1++) {
+    for (let c2 = c1 + 1; c2 < 4; c2++) {
+      for (let r1 = 0; r1 < 4; r1++) {
+        for (let r2 = 0; r2 < 4; r2++) {
+          const i1 = solution[r1][c1];
+          const i2 = solution[r2][c2];
+          list.push({
+            type: 'leftOf', r1, i1, r2, i2,
+            html: `<span>${badge(r1, i1)} <b>balra</b> van ettől: ${badge(r2, i2)}.</span>`,
+            done: false
+          });
+        }
+      }
+    }
+  }
+
+  // Nincs egy oszlopban (notSameCol)
+  for (let c1 = 0; c1 < 4; c1++) {
+    for (let c2 = 0; c2 < 4; c2++) {
+      if (c1 === c2) continue;
+      for (let r1 = 0; r1 < 4; r1++) {
+        for (let r2 = r1 + 1; r2 < 4; r2++) {
+          const i1 = solution[r1][c1];
+          const i2 = solution[r2][c2];
+          list.push({
+            type: 'notSameCol', r1, i1, r2, i2,
+            html: `<span>${badge(r1, i1)} és ${badge(r2, i2)} <b>nincs</b> egy oszlopban.</span>`,
+            done: false
+          });
+        }
+      }
+    }
+  }
+
+  return shuffle(list);
+}
+
+// Ellenőrzi, hogy egy adott nyom-halmaz egyértelműen meghatározza-e a megoldást
+function countSolutions(clueSet) {
+  const perms = [
+    [0,1,2,3],[0,1,3,2],[0,2,1,3],[0,2,3,1],[0,3,1,2],[0,3,2,1],
+    [1,0,2,3],[1,0,3,2],[1,2,0,3],[1,2,3,0],[1,3,0,2],[1,3,2,0],
+    [2,0,1,3],[2,0,3,1],[2,1,0,3],[2,1,3,0],[2,3,0,1],[2,3,1,0],
+    [3,0,1,2],[3,0,2,1],[3,1,0,2],[3,1,2,0],[3,2,0,1],[3,2,1,0]
+  ];
+
+  function checkClue(grid, cl) {
+    const c1 = grid[cl.r1].indexOf(cl.i1);
+    const c2 = grid[cl.r2].indexOf(cl.i2);
+    if (cl.type === 'sameCol') return c1 === c2;
+    if (cl.type === 'notSameCol') return c1 !== c2;
+    if (cl.type === 'nextTo') return Math.abs(c1 - c2) === 1;
+    if (cl.type === 'leftOf') return c1 < c2;
+    return true;
+  }
+
+  let count = 0;
+  const grid = [null, null, null, null];
+
+  function backtrack(r) {
+    if (count > 1) return;
+    if (r === 4) {
+      count++;
+      return;
+    }
+    for (const p of perms) {
+      grid[r] = p;
+      let ok = true;
+      for (const cl of clueSet) {
+        if (cl.r1 <= r && cl.r2 <= r) {
+          if (!checkClue(grid, cl)) {
+            ok = false;
+            break;
+          }
+        }
+      }
+      if (ok) backtrack(r + 1);
+    }
+  }
+
+  backtrack(0);
+  return count;
+}
+
+function generateSolvableClues() {
+  const pool = generateAllPossibleClues();
+  // Preferáljuk a változatosabb nyomokat (kevesebb notSameCol az elején)
+  pool.sort((a, b) => (a.type === 'notSameCol' ? 1 : 0) - (b.type === 'notSameCol' ? 1 : 0));
+
+  const chosen = [];
+  for (const cl of pool) {
+    // Ne adjunk hozzá redundáns nyomot, ha már csak 1 megoldás van
+    if (countSolutions(chosen) === 1) break;
+    const before = countSolutions(chosen);
+    chosen.push(cl);
+    const after = countSolutions(chosen);
+    if (after === before) {
+      chosen.pop(); // nem szűkítette a teret
+    }
+  }
+
+  // Felesleges nyomok kigyomlálása (minimális, de teljes nyomlista)
+  for (let i = chosen.length - 1; i >= 0; i--) {
+    const test = chosen.filter((_, idx) => idx !== i);
+    if (countSolutions(test) === 1) {
+      chosen.splice(i, 1);
+    }
+  }
+
+  return chosen;
+}
+
+function toggleEliminate(r, c, idx) {
+  saveHistory();
+  clearErrors();
+  const cell = state[r][c];
+  cell.elim[idx] = !cell.elim[idx];
+
+  // Ha már csak 1 jelölő maradt, automatikusan kiválasztjuk
+  const remaining = cell.elim.map((e, i) => (!e ? i : -1)).filter(i => i !== -1);
+  if (remaining.length === 1) {
+    selectItem(r, c, remaining[0], false);
+  } else {
+    renderBoard();
+  }
+}
+
+function selectItem(r, c, idx, record = true) {
+  if (record) saveHistory();
+  clearErrors();
+  const cell = state[r][c];
+  cell.solved = idx;
+  cell.elim = [true, true, true, true];
+  cell.elim[idx] = false;
+
+  // Automatikus kizárás ugyanabban a sorban a többi oszlopból
+  for (let col = 0; col < 4; col++) {
+    if (col !== c && state[r][col].solved === null) {
+      state[r][col].elim[idx] = true;
+      const rem = state[r][col].elim.map((e, i) => (!e ? i : -1)).filter(i => i !== -1);
+      if (rem.length === 1) {
+        selectItem(r, col, rem[0], false);
+      }
+    }
+  }
+
+  renderBoard();
+  checkAutoWin();
+}
+
+function unsolveCell(r, c) {
+  saveHistory();
+  clearErrors();
+  state[r][c].solved = null;
+  state[r][c].elim = [false, false, false, false];
+  renderBoard();
+}
+
+function clearErrors() {
+  document.querySelectorAll('.cell.error').forEach(el => el.classList.remove('error'));
+}
+
+function checkBoard() {
+  clearErrors();
+  let hasError = false;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const correctIdx = solution[r][c];
+      const cell = state[r][c];
+      if (cell.solved !== null && cell.solved !== correctIdx) {
+        hasError = true;
+        document.getElementById(`cell-${r}-${c}`).classList.add('error');
+      } else if (cell.solved === null && cell.elim[correctIdx]) {
+        hasError = true;
+        document.getElementById(`cell-${r}-${c}`).classList.add('error');
+      }
+    }
+  }
+  if (!hasError) {
+    checkAutoWin();
+  }
+}
+
+function checkAutoWin() {
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (state[r][c].solved !== solution[r][c]) return;
+    }
+  }
+  document.getElementById('winBanner').classList.add('show');
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  // Oszlop fejlécek
+  for (let c = 0; c < 4; c++) {
+    const h = document.createElement('div');
+    h.className = 'col-header';
+    h.textContent = `${c + 1}. OSZLOP`;
+    board.appendChild(h);
+  }
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const cellData = state[r][c];
+      const cellEl = document.createElement('div');
+      cellEl.className = 'cell' + (cellData.solved !== null ? ' solved' : '');
+      cellEl.id = `cell-${r}-${c}`;
+
+      if (cellData.solved !== null) {
+        const span = document.createElement('div');
+        span.className = 'solved-item';
+        span.style.color = ROWS[r].color;
+        span.textContent = ROWS[r].items[cellData.solved];
+        span.title = 'Koppints a visszavonáshoz';
+        span.onclick = () => unsolveCell(r, c);
+        cellEl.appendChild(span);
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'candidates';
+
+        for (let i = 0; i < 4; i++) {
+          const cand = document.createElement('div');
+          cand.className = 'cand' + (cellData.elim[i] ? ' eliminated' : '');
+          cand.style.color = ROWS[r].color;
+          cand.textContent = ROWS[r].items[i];
+
+          // Érintés kezelése: rövid koppintás = kizárás, hosszú nyomás = kiválasztás
+          let pressTimer = null;
+          let longPressed = false;
+
+          cand.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            longPressed = false;
+            pressTimer = setTimeout(() => {
+              longPressed = true;
+              if (navigator.vibrate) navigator.vibrate(25);
+              selectItem(r, c, i);
+            }, 340);
+          });
+
+          cand.addEventListener('pointerup', () => {
+            clearTimeout(pressTimer);
+            if (!longPressed) {
+              toggleEliminate(r, c, i);
+            }
+          });
+
+          cand.addEventListener('pointerleave', () => {
+            clearTimeout(pressTimer);
+          });
+
+          grid.appendChild(cand);
+        }
+        cellEl.appendChild(grid);
+      }
+
+      board.appendChild(cellEl);
+    }
+  }
+}
+
+function renderClues() {
+  const container = document.getElementById('clues');
+  container.innerHTML = '';
+
+  clues.forEach((cl) => {
+    const el = document.createElement('div');
+    el.className = 'clue' + (cl.done ? ' done' : '');
+    el.innerHTML = cl.html + `<span style="color:var(--muted);font-size:0.8rem;">${cl.done ? '✓' : '○'}</span>`;
+    el.onclick = () => {
+      cl.done = !cl.done;
+      renderClues();
+    };
+    container.appendChild(el);
+  });
+}
+
+newGame();
+</script>
+</body>
+</html>
